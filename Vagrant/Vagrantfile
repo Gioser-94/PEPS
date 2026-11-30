@@ -1,0 +1,52 @@
+Vagrant.configure("2") do |config|
+  # Caja base común a las 3 máquinas
+  config.vm.box = "ubuntu/focal64"
+
+  # ---------- Máquina 1: Base de datos ----------
+  config.vm.define "BBDDSergio" do |bbdd|
+    bbdd.vm.hostname = "servidorBBDDSergio"
+    bbdd.vm.network "forwarded_port", guest: 3306, host: 33060
+    bbdd.vm.network "private_network", ip: "192.168.56.31"
+    bbdd.vm.provider "virtualbox" do |vb|
+      vb.name   = "BBDDSergio"
+      vb.memory = 2048
+      vb.cpus   = 2
+    end
+    bbdd.vm.provision "shell", inline: <<-SHELL
+      apt-get update
+      apt-get install -y python3-pip
+    SHELL
+  end
+
+  # ---------- Máquina 2: Web 0 ----------
+  config.vm.define "WEB0Sergio" do |web0|
+    web0.vm.hostname = "servidorWebSergio"
+    web0.vm.network "forwarded_port", guest: 80, host: 8080
+    web0.vm.network "private_network", ip: "192.168.56.32"
+    web0.vm.provider "virtualbox" do |vb|
+      vb.name   = "WEB0Sergio"
+      vb.memory = 1024
+      vb.cpus   = 2
+    end
+    web0.vm.provision "shell", inline: <<-SHELL
+      apt-get update
+      apt-get install -y default-jre
+    SHELL
+  end
+
+  # ---------- Máquina 3: Web 1 ----------
+  config.vm.define "WEB1Sergio" do |web1|
+    web1.vm.hostname = "servidorWeb2Sergio"
+    web1.vm.network "forwarded_port", guest: 80, host: 9090
+    web1.vm.network "private_network", ip: "192.168.56.33"
+    web1.vm.provider "virtualbox" do |vb|
+      vb.name   = "WEB1Sergio"
+      vb.memory = 2048
+      vb.cpus   = 2
+    end
+    web1.vm.provision "shell", inline: <<-SHELL
+      apt-get update
+      apt-get upgrade -y
+    SHELL
+  end
+end

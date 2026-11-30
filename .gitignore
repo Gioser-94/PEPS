@@ -1,0 +1,16 @@
+# Estado local de Vagrant (contiene claves privadas de TUS VMs)
+.vagrant/
+
+# Claves privadas: nunca al repo
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Terraform (lo usaremos más adelante)
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Variables y secretos
+.env
