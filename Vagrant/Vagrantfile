@@ -2,6 +2,12 @@ Vagrant.configure("2") do |config|
   # Caja base común a las 3 máquinas
   config.vm.box = "ubuntu/focal64"
 
+  # Arreglo DNS: añadimos DNS públicos a systemd-resolved de cada VM
+  config.vm.provision "shell", name: "dns", inline: <<-SHELL
+    sed -i 's/^#\\?DNS=.*/DNS=8.8.8.8 1.1.1.1/' /etc/systemd/resolved.conf
+    systemctl restart systemd-resolved
+  SHELL
+
   # ---------- Máquina 1: Base de datos ----------
   config.vm.define "BBDDSergio" do |bbdd|
     bbdd.vm.hostname = "servidorBBDDSergio"
