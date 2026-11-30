@@ -1,58 +1,54 @@
 Vagrant.configure("2") do |config|
-  # Caja base común a las 3 máquinas
+  # Imagen base común a las 3 máquinas
   config.vm.box = "ubuntu/focal64"
 
-  # Arreglo DNS: añadimos DNS públicos a systemd-resolved de cada VM
+  # Arreglo DNS: escribir resolv.conf a mano, sin pasar por systemd-resolved
   config.vm.provision "shell", name: "dns", inline: <<-SHELL
-    sed -i 's/^#\\?DNS=.*/DNS=8.8.8.8 1.1.1.1/' /etc/systemd/resolved.conf
-    systemctl restart systemd-resolved
+    rm -f /etc/resolv.conf
+    printf "nameserver 8.8.8.8\\nnameserver 1.1.1.1\\nnameserver 10.0.2.3\\n" > /etc/resolv.conf
+    for i in $(seq 1 30); do
+      getent hosts archive.ubuntu.com && exit 0
+      sleep 2
+    done
+    echo "AVISO: el DNS no responde" >&2
   SHELL
 
-  # ---------- Máquina 1: Base de datos ----------
-  config.vm.define "BBDDSergio" do |bbdd|
-    bbdd.vm.hostname = "servidorBBDDSergio"
-    bbdd.vm.network "forwarded_port", guest: 3306, host: 33060
-    bbdd.vm.network "private_network", ip: "192.168.56.31"
-    bbdd.vm.provider "virtualbox" do |vb|
-      vb.name   = "BBDDSergio"
-      vb.memory = 2048
-      vb.cpus   = 2
-    end
-    bbdd.vm.provision "shell", inline: <<-SHELL
-      apt-get update
-      apt-get install -y python3-pip
-    SHELL
-  end
+  # Datos de cada máquina: lista de hashes
+  maquinas = [
+    {
+      nombre: "BBDDSergio", hostname: "servidorBBDDSergio",
+      memoria: 2048, cpus: 2, ip: "192.168.56.31",
+      puerto_vm: 3306, puerto_host: 33060,
+      provision: "apt-get update && apt-get install -y python3-pip"
+    },
+    {
+      nombre: "WEB0Sergio", hostname: "servidorWebSergio",
+      memoria: 1024, cpus: 2, ip: "192.168.56.32",
+      puerto_vm: 80, puerto_host: 8080,
+      provision: "apt-get update && apt-get install -y default-jre"
+    },
+    {
+      nombre: "WEB1Sergio", hostname: "servidorWeb2Sergio",
+      memoria: 2048, cpus: 2, ip: "192.168.56.33",
+      puerto_vm: 80, puerto_host: 9090,
+      provision: "apt-get update && apt-get upgrade -y"
+    }
+  ]
 
-  # ---------- Máquina 2: Web 0 ----------
-  config.vm.define "WEB0Sergio" do |web0|
-    web0.vm.hostname = "servidorWebSergio"
-    web0.vm.network "forwarded_port", guest: 80, host: 8080
-    web0.vm.network "private_network", ip: "192.168.56.32"
-    web0.vm.provider "virtualbox" do |vb|
-      vb.name   = "WEB0Sergio"
-      vb.memory = 1024
-      vb.cpus   = 2
-    end
-    web0.vm.provision "shell", inline: <<-SHELL
-      apt-get update
-      apt-get install -y default-jre
-    SHELL
-  end
+  # Recorremos la lista y creamos una VM por cada elemento
+  maquinas.each do |maquina|
+    config.vm.define maquina[:nombre] do |nodo|
+      nodo.vm.hostname = maquina[:hostname]
+      nodo.vm.network "private_network", ip: maquina[:ip]
+      nodo.vm.network "forwarded_port", guest: maquina[:puerto_vm], host: maquina[:puerto_host]
 
-  # ---------- Máquina 3: Web 1 ----------
-  config.vm.define "WEB1Sergio" do |web1|
-    web1.vm.hostname = "servidorWeb2Sergio"
-    web1.vm.network "forwarded_port", guest: 80, host: 9090
-    web1.vm.network "private_network", ip: "192.168.56.33"
-    web1.vm.provider "virtualbox" do |vb|
-      vb.name   = "WEB1Sergio"
-      vb.memory = 2048
-      vb.cpus   = 2
+      nodo.vm.provider "virtualbox" do |vb|
+        vb.name   = maquina[:nombre]
+        vb.memory = maquina[:memoria]
+        vb.cpus   = maquina[:cpus]
+      end
+
+      nodo.vm.provision "shell", inline: maquina[:provision]
     end
-    web1.vm.provision "shell", inline: <<-SHELL
-      apt-get update
-      apt-get upgrade -y
-    SHELL
   end
 end
