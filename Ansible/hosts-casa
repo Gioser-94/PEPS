@@ -1,0 +1,7 @@
+[web]
+WEB0Sergio ansible_host=192.168.56.32
+WEB1Sergio ansible_host=192.168.56.33
+
+[web:vars]
+ansible_user=vagrant
+ansible_python_interpreter=/usr/bin/python3

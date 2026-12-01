@@ -1,0 +1,44 @@
+- name: Ejercicio 3 - configurar servidores web
+  hosts: web
+  become: true
+  tasks:
+    - name: Crear el usuario sergio
+      user:
+        name: sergio
+        state: present
+        shell: /bin/bash
+
+    - name: Desinstalar apache2
+      apt:
+        name: apache2
+        state: absent
+        purge: true
+
+    - name: Instalar nginx
+      apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Arrancar nginx y activarlo al inicio
+      service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Comprobar que nginx responde
+      uri:
+        url: http://localhost
+        status_code: 200
+
+    - name: Crear /var/www/html/app con permisos 755
+      file:
+        path: /var/www/html/app
+        state: directory
+        mode: "0755"
+
+    - name: Copiar ejemplo.html
+      copy:
+        src: ejemplo.html
+        dest: /var/www/html/app/ejemplo.html
+        mode: "0644"
