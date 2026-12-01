@@ -1,0 +1,14 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: sergio
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30091   # adminer
+        hostPort: 9091
+      - containerPort: 30092   # apache
+        hostPort: 9092
+      - containerPort: 30601   # kibana
+        hostPort: 5601
+      - containerPort: 30200   # elasticsearch
+        hostPort: 9200
