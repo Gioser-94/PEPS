@@ -1,0 +1,17 @@
+services:
+  balanceador:
+    build: ./balanceador
+    container_name: balanceador
+    ports:
+      - "8081:80"
+    depends_on:
+      - sergio1
+      - sergio2
+
+  sergio1:
+    build: ./apache
+    container_name: Sergio1
+
+  sergio2:
+    build: ./nginx
+    container_name: Sergio2
