@@ -1,0 +1,86 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres
+    restart: always
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: clave1
+      POSTGRES_DB: sergio
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - $HOME/datos-postgressql:/var/lib/postgresql/data
+      - ./Productos.sql:/docker-entrypoint-initdb.d/Productos.sql
+
+  adminer:
+    image: adminer
+    container_name: adminer
+    restart: always
+    ports:
+      - "9091:8080"
+    depends_on:
+      - postgres
+  
+  php:
+    build:
+      context: .
+      dockerfile: php/Dockerfile
+    container_name: php
+    restart: always
+    environment:
+      BBDD_CADENA_CONEXION: "pgsql:host=postgres;port=5432;dbname=sergio"
+      BBDD_USUARIO: root
+      BBDD_CLAVE: clave1
+    depends_on:
+      - postgres
+
+  apache:
+    build:
+      context: .
+      dockerfile: apache/Dockerfile
+    container_name: apache
+    restart: always
+    ports:
+      - "9092:80"
+    depends_on:
+      - php
+      - fluentd
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: localhost:24224
+        tag: apache.access
+        fluentd-async: "true"
+
+  elasticsearch:
+    image: elasticsearch:8.15.3
+    container_name: elasticsearch
+    restart: always
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    ports:
+      - "9200:9200"
+
+  fluentd:
+    build:
+      context: .
+      dockerfile: fluentd/Dockerfile
+    container_name: fluentd
+    restart: always
+    ports:
+      - "24224:24224"
+    depends_on:
+      - elasticsearch
+
+  kibana:
+    image: kibana:8.15.3
+    container_name: kibana
+    restart: always
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
