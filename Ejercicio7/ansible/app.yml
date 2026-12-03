@@ -1,0 +1,25 @@
+- name: Desplegar la web en el cluster
+  hosts: master
+  become: true
+  tasks:
+    - name: Copiar el manifiesto al master
+      copy:
+        src: web.yml
+        dest: /root/web.yml
+
+    - name: Aplicar el manifiesto
+      command: k3s kubectl apply -f /root/web.yml
+      register: aplicar
+      changed_when: "'created' in aplicar.stdout or 'configured' in aplicar.stdout"
+
+    - name: Esperar a que el despliegue este listo
+      command: k3s kubectl rollout status deployment/web-sergio --timeout=180s
+      changed_when: false
+
+    - name: Ver pods y servicio
+      command: k3s kubectl get pods,svc -o wide
+      register: estado
+      changed_when: false
+
+    - debug:
+        var: estado.stdout_lines
